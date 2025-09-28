@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 from modules import data_handler, ai_analyzer, technical_indicators, support_resistance
-from modules import pattern_recognition, market_replay, education
+from modules import pattern_recognition, market_replay, education, ai_trading_assistant
 from utils.realtime_data import get_market_dashboard_data
 
 # Configure page
@@ -33,6 +33,7 @@ def main():
             "🎯 Support & Resistance",
             "🔍 Pattern Recognition",
             "⏮️ Market Replay",
+            "🤖 AI Trading Assistant",
             "📚 Trading Education"
         ]
     )
@@ -52,6 +53,8 @@ def main():
         pattern_recognition.show_pattern_guide()
     elif page == "⏮️ Market Replay":
         market_replay.show_market_replay()
+    elif page == "🤖 AI Trading Assistant":
+        ai_trading_assistant.show_ai_trading_assistant()
     elif page == "📚 Trading Education":
         education.show_education_content()
 
