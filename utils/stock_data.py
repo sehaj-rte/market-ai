@@ -19,7 +19,7 @@ def get_indian_stock_list():
         "AXISBANK.NS", "INDUSINDBK.NS", "BANKBARODA.NS", "PNB.NS", "CANBK.NS"
     ]
 
-@st.cache_data(ttl=300)  # Cache for 5 minutes
+@st.cache_data(ttl=60)  # Cache for 1 minute for real-time data
 def get_stock_data(symbol, start_date=None, end_date=None, period="1y", interval="1d"):
     """
     Fetch stock data from Yahoo Finance
