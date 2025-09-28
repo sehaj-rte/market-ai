@@ -547,6 +547,7 @@ def show_indicators_education():
             rsi_values.append(50)  # Neutral
     
     # Plot RSI
+    from plotly.subplots import make_subplots
     fig = make_subplots(rows=2, cols=1, shared_xaxis=True, 
                         subplot_titles=('Price', 'RSI'),
                         row_heights=[0.7, 0.3])

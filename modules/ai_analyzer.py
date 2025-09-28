@@ -185,7 +185,11 @@ def analyze_winning_trades(df):
                 response_format={"type": "json_object"}
             )
             
-            analysis = json.loads(response.choices[0].message.content)
+            content = response.choices[0].message.content
+            if content:
+                analysis = json.loads(content)
+            else:
+                analysis = {}
             display_trade_analysis(analysis, "winning")
             
         except Exception as e:
@@ -228,7 +232,11 @@ def analyze_losing_trades(df):
                 response_format={"type": "json_object"}
             )
             
-            analysis = json.loads(response.choices[0].message.content)
+            content = response.choices[0].message.content
+            if content:
+                analysis = json.loads(content)
+            else:
+                analysis = {}
             display_trade_analysis(analysis, "losing")
             
         except Exception as e:
@@ -342,7 +350,11 @@ def run_advanced_analysis(df, analysis_type):
                 response_format={"type": "json_object"}
             )
             
-            analysis = json.loads(response.choices[0].message.content)
+            content = response.choices[0].message.content
+            if content:
+                analysis = json.loads(content)
+            else:
+                analysis = {}
             
             # Display results
             st.success(f"✅ {analysis_type} Complete")
