@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 import time
 from utils.stock_data import get_stock_data, get_indian_stock_list
 from utils.chart_utils import create_candlestick_chart
+from utils.backtesting_engine import create_backtest_charts
 
 def show_market_replay():
     """Main market replay and backtesting page"""
@@ -372,8 +373,8 @@ def show_current_market_info(data, current_idx, symbol):
 
 def show_strategy_backtesting():
     """Strategy backtesting functionality"""
-    st.subheader("🔬 Strategy Backtesting")
-    st.markdown("Test your trading strategies on historical data to evaluate performance")
+    st.subheader("🔬 Advanced Strategy Backtesting")
+    st.markdown("Test your trading strategies on historical data with comprehensive performance analysis")
     
     # Strategy selection
     strategy_type = st.selectbox(
@@ -383,7 +384,7 @@ def show_strategy_backtesting():
             "RSI Mean Reversion",
             "Breakout Strategy",
             "Support/Resistance Trading",
-            "Custom Strategy"
+            "MACD Strategy"
         ]
     )
     
@@ -431,6 +432,15 @@ def show_strategy_backtesting():
         elif strategy_type == "Breakout Strategy":
             lookback_period = st.number_input("Breakout Lookback Period", value=20, min_value=5)
             volume_threshold = st.number_input("Volume Threshold (x avg)", value=1.5, min_value=1.0)
+            
+        elif strategy_type == "Support/Resistance Trading":
+            lookback_period = st.number_input("S/R Lookback Period", value=20, min_value=5)
+            threshold = st.number_input("S/R Threshold (%)", value=2.0, min_value=0.5, max_value=5.0)
+            
+        elif strategy_type == "MACD Strategy":
+            macd_fast = st.number_input("MACD Fast Period", value=12, min_value=5)
+            macd_slow = st.number_input("MACD Slow Period", value=26, min_value=10)
+            macd_signal = st.number_input("MACD Signal Period", value=9, min_value=5)
         
         # Common parameters
         position_size = st.slider("Position Size (%)", min_value=10, max_value=100, value=100)
@@ -439,7 +449,7 @@ def show_strategy_backtesting():
     
     # Run backtest
     if st.button("🚀 Run Backtest", type="primary"):
-        with st.spinner("Running backtest..."):
+        with st.spinner("Running comprehensive backtest..."):
             try:
                 # Get data
                 data = get_stock_data(symbol, start_date, end_date)
@@ -448,22 +458,54 @@ def show_strategy_backtesting():
                     st.error("❌ No data available for selected period")
                     return
                 
-                # Run selected strategy
-                if strategy_type == "Moving Average Crossover":
-                    results = backtest_ma_crossover(data, fast_ma, slow_ma, initial_capital, position_size, stop_loss, take_profit)
-                elif strategy_type == "RSI Mean Reversion":
-                    results = backtest_rsi_strategy(data, rsi_period, oversold_level, overbought_level, initial_capital, position_size, stop_loss, take_profit)
-                elif strategy_type == "Breakout Strategy":
-                    results = backtest_breakout_strategy(data, lookback_period, volume_threshold, initial_capital, position_size, stop_loss, take_profit)
-                else:
-                    st.info("Strategy backtesting will be implemented based on your custom parameters")
-                    return
+                # Prepare strategy configuration
+                strategy_config = {
+                    'strategy_type': strategy_type,
+                    'initial_capital': initial_capital,
+                    'position_size': position_size,
+                    'stop_loss': stop_loss,
+                    'take_profit': take_profit
+                }
                 
-                # Display results
-                display_backtest_results(results, symbol, strategy_type)
+                # Add strategy-specific parameters
+                if strategy_type == "Moving Average Crossover":
+                    strategy_config.update({
+                        'fast_ma': fast_ma,
+                        'slow_ma': slow_ma
+                    })
+                elif strategy_type == "RSI Mean Reversion":
+                    strategy_config.update({
+                        'rsi_period': rsi_period,
+                        'oversold_level': oversold_level,
+                        'overbought_level': overbought_level
+                    })
+                elif strategy_type == "Breakout Strategy":
+                    strategy_config.update({
+                        'lookback_period': lookback_period,
+                        'volume_threshold': volume_threshold
+                    })
+                elif strategy_type == "Support/Resistance Trading":
+                    strategy_config.update({
+                        'lookback_period': lookback_period,
+                        'threshold': threshold / 100
+                    })
+                elif strategy_type == "MACD Strategy":
+                    strategy_config.update({
+                        'macd_fast': macd_fast,
+                        'macd_slow': macd_slow,
+                        'macd_signal': macd_signal
+                    })
+                
+                # Run advanced backtest
+                from utils.backtesting_engine import backtest_engine
+                results = backtest_engine.run_backtest(data, strategy_config)
+                
+                # Display comprehensive results
+                display_advanced_backtest_results(results, symbol, data)
                 
             except Exception as e:
                 st.error(f"❌ Backtest failed: {str(e)}")
+                st.error(f"Error details: {type(e).__name__}")
 
 def backtest_ma_crossover(data, fast_period, slow_period, initial_capital, position_size, stop_loss, take_profit):
     """Backtest Moving Average Crossover strategy"""
@@ -1019,3 +1061,157 @@ def get_current_price(symbol):
             return 100.0
     except:
         return 100.0
+
+def display_advanced_backtest_results(results, symbol, data):
+    """Display comprehensive backtest results"""
+    st.success(f"✅ Backtest completed for {symbol}")
+    
+    # Summary metrics
+    st.subheader("📊 Performance Summary")
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.metric(
+            "Total Return",
+            f"₹{results.total_return:,.0f}",
+            f"{results.total_return_pct:.2f}%"
+        )
+    
+    with col2:
+        st.metric(
+            "Total Trades",
+            results.num_trades,
+            f"{results.win_rate:.1f}% Win Rate"
+        )
+    
+    with col3:
+        st.metric(
+            "Sharpe Ratio",
+            f"{results.sharpe_ratio:.2f}",
+            "Annual"
+        )
+    
+    with col4:
+        st.metric(
+            "Max Drawdown",
+            f"{results.max_drawdown:.2f}%",
+            "Peak to Trough"
+        )
+    
+    # Detailed metrics
+    st.subheader("📈 Detailed Analysis")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("### 💰 Financial Metrics")
+        metrics_data = {
+            "Initial Capital": f"₹{results.initial_capital:,.0f}",
+            "Final Capital": f"₹{results.final_capital:,.0f}",
+            "Total Return": f"₹{results.total_return:,.0f} ({results.total_return_pct:.2f}%)",
+            "Buy & Hold Return": f"{results.benchmark_return:.2f}%",
+            "Profit Factor": f"{results.profit_factor:.2f}",
+            "Calmar Ratio": f"{results.calmar_ratio:.2f}",
+            "VaR (95%)": f"{results.var_95:.2f}%"
+        }
+        
+        for metric, value in metrics_data.items():
+            st.write(f"**{metric}:** {value}")
+    
+    with col2:
+        st.markdown("### 📊 Trade Statistics")
+        trade_stats = {
+            "Total Trades": results.num_trades,
+            "Winning Trades": results.num_winning_trades,
+            "Losing Trades": results.num_losing_trades,
+            "Win Rate": f"{results.win_rate:.1f}%",
+            "Average Win": f"₹{results.avg_win:,.0f}",
+            "Average Loss": f"₹{results.avg_loss:,.0f}",
+            "Largest Win": f"₹{max([t.pnl for t in results.trades]):,.0f}" if results.trades else "N/A",
+            "Largest Loss": f"₹{min([t.pnl for t in results.trades]):,.0f}" if results.trades else "N/A"
+        }
+        
+        for stat, value in trade_stats.items():
+            st.write(f"**{stat}:** {value}")
+    
+    # Performance charts
+    st.subheader("📉 Performance Charts")
+    fig = create_backtest_charts(results, data)
+    st.plotly_chart(fig, use_container_width=True)
+    
+    # Trade log
+    if results.trades:
+        st.subheader("📋 Trade Log")
+        
+        trade_data = []
+        for trade in results.trades[-20:]:  # Show last 20 trades
+            trade_data.append({
+                "Entry Date": trade.entry_date.strftime("%Y-%m-%d"),
+                "Exit Date": trade.exit_date.strftime("%Y-%m-%d") if trade.exit_date else "Open",
+                "Entry Price": f"₹{trade.entry_price:.2f}",
+                "Exit Price": f"₹{trade.exit_price:.2f}" if trade.exit_price else "N/A",
+                "Shares": trade.shares,
+                "P&L": f"₹{trade.pnl:.0f}",
+                "Return %": f"{trade.return_pct:.2f}%",
+                "Exit Reason": trade.exit_reason
+            })
+        
+        trade_df = pd.DataFrame(trade_data)
+        st.dataframe(trade_df, hide_index=True)
+        
+        if len(results.trades) > 20:
+            st.info(f"Showing last 20 trades out of {len(results.trades)} total trades")
+    
+    # Strategy insights
+    st.subheader("🎯 Strategy Insights")
+    
+    if results.total_return_pct > results.benchmark_return:
+        st.success(f"✅ Strategy outperformed buy & hold by {results.total_return_pct - results.benchmark_return:.2f}%")
+    else:
+        st.warning(f"⚠️ Strategy underperformed buy & hold by {results.benchmark_return - results.total_return_pct:.2f}%")
+    
+    # Risk assessment
+    if results.sharpe_ratio > 1.0:
+        st.success("✅ Good risk-adjusted returns (Sharpe > 1.0)")
+    elif results.sharpe_ratio > 0.5:
+        st.info("ℹ️ Moderate risk-adjusted returns (Sharpe 0.5-1.0)")
+    else:
+        st.warning("⚠️ Poor risk-adjusted returns (Sharpe < 0.5)")
+    
+    if results.max_drawdown < 10:
+        st.success("✅ Low drawdown risk (<10%)")
+    elif results.max_drawdown < 20:
+        st.info("ℹ️ Moderate drawdown risk (10-20%)")
+    else:
+        st.warning("⚠️ High drawdown risk (>20%)")
+    
+    # Download results
+    st.subheader("💾 Export Results")
+    
+    if st.button("📥 Download Trade Log"):
+        if results.trades:
+            trade_export_data = []
+            for trade in results.trades:
+                trade_export_data.append({
+                    "Strategy": results.strategy_name,
+                    "Symbol": symbol,
+                    "Entry_Date": trade.entry_date,
+                    "Exit_Date": trade.exit_date,
+                    "Entry_Price": trade.entry_price,
+                    "Exit_Price": trade.exit_price,
+                    "Shares": trade.shares,
+                    "PnL": trade.pnl,
+                    "Return_Pct": trade.return_pct,
+                    "Exit_Reason": trade.exit_reason
+                })
+            
+            trade_export_df = pd.DataFrame(trade_export_data)
+            csv = trade_export_df.to_csv(index=False)
+            
+            st.download_button(
+                label="Download CSV",
+                data=csv,
+                file_name=f"{symbol}_{results.strategy_name}_backtest.csv",
+                mime="text/csv"
+            )
