@@ -691,6 +691,7 @@ def show_setup_scanner():
         st.markdown("### Additional Filters")
         
         rsi_filter = st.checkbox("RSI Filter")
+        rsi_min = rsi_max = None
         if rsi_filter:
             rsi_min = st.slider("RSI Min", 0, 100, 30)
             rsi_max = st.slider("RSI Max", 0, 100, 70)
@@ -704,64 +705,70 @@ def show_setup_scanner():
         )
     
     if st.button("🔍 Run Scanner", type="primary"):
-        with st.spinner("Scanning stocks..."):
-            # Simulate scanner results
-            sample_results = [
-                {
-                    "Symbol": "RELIANCE.NS",
-                    "Price": "₹2,456",
-                    "Change": "+1.2%",
-                    "Volume": "2.3x avg",
-                    "RSI": "68",
-                    "Setup": "Ascending Triangle Breakout",
-                    "Signal": "Bullish"
-                },
-                {
-                    "Symbol": "TCS.NS", 
-                    "Price": "₹3,890",
-                    "Change": "-0.8%",
-                    "Volume": "1.8x avg",
-                    "RSI": "45",
-                    "Setup": "Support Level Test",
-                    "Signal": "Watch"
-                },
-                {
-                    "Symbol": "INFY.NS",
-                    "Price": "₹1,567",
-                    "Change": "+2.1%",
-                    "Volume": "3.1x avg", 
-                    "RSI": "72",
-                    "Setup": "Momentum Breakout",
-                    "Signal": "Bullish"
-                }
-            ]
-            
-            st.success(f"✅ Found {len(sample_results)} potential setups")
+        # Prepare scan criteria
+        scan_criteria = {
+            'scan_type': scan_type,
+            'min_volume': min_volume,
+            'min_price': min_price,
+            'max_price': max_price,
+            'rsi_filter': rsi_filter,
+            'rsi_min': rsi_min,
+            'rsi_max': rsi_max,
+            'volume_filter': volume_filter,
+            'price_filter': price_filter,
+            'market_cap_filter': market_cap_filter
+        }
+        
+        # Run real scanner
+        from utils.pattern_scanner import run_pattern_scan
+        results = run_pattern_scan(scan_criteria)
+        
+        if results:
+            st.success(f"✅ Found {len(results)} potential setups")
             
             # Display results
-            for result in sample_results:
-                with st.expander(f"{result['Symbol']} - {result['Setup']}"):
+            for result in results:
+                with st.expander(f"{result['symbol']} - {result['setup']}"):
                     col1, col2, col3, col4 = st.columns(4)
                     
                     with col1:
-                        st.metric("Price", result['Price'], result['Change'])
+                        st.metric("Price", result['price'], result['change'])
                     
                     with col2:
-                        st.metric("Volume", result['Volume'])
+                        st.metric("Volume", result['volume'])
                     
                     with col3:
-                        st.metric("RSI", result['RSI'])
+                        st.metric("RSI", result['rsi'])
                     
                     with col4:
-                        signal_color = "🟢" if result['Signal'] == "Bullish" else "🟡"
-                        st.metric("Signal", f"{signal_color} {result['Signal']}")
+                        signal_color = "🟢" if result['signal'] == "Bullish" else "🟡" if result['signal'] == "Watch" else "🔴"
+                        st.metric("Signal", f"{signal_color} {result['signal']}")
                     
-                    st.write(f"**Setup Type:** {result['Setup']}")
+                    st.write(f"**Setup Type:** {result['setup']}")
                     
-                    if result['Signal'] == "Bullish":
-                        st.success("Consider for long position")
+                    # Additional details based on setup type
+                    if 'resistance_level' in result:
+                        st.write(f"**Resistance Level:** ₹{result['resistance_level']:,.2f}")
+                    if 'support_level' in result:
+                        st.write(f"**Support Level:** ₹{result['support_level']:,.2f}")
+                    if 'trend_strength' in result:
+                        st.write(f"**Trend Strength:** {result['trend_strength']}")
+                    if 'momentum' in result:
+                        st.write(f"**Price Momentum:** {result['momentum']}")
+                    
+                    # Signal strength indicator
+                    signal_strength = result.get('signal_strength', 0)
+                    if signal_strength > 0:
+                        st.progress(min(signal_strength / 10, 1.0), f"Signal Strength: {signal_strength:.1f}/10")
+                    
+                    if result['signal'] == "Bullish":
+                        st.success("✅ Consider for long position")
+                    elif result['signal'] == "Bearish":
+                        st.error("🔻 Consider for short position")
                     else:
-                        st.info("Monitor for development")
+                        st.info("👁️ Monitor for development")
+        else:
+            st.warning("No stocks found matching the current criteria. Try adjusting the filters.")
     
     # Educational note
     st.markdown("### 📝 Scanner Usage Tips")
